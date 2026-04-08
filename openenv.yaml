@@ -1,0 +1,66 @@
+name: traffic-signal-control
+version: "1.0.0"
+description: >
+  A 4-way traffic intersection controller where an agent learns to minimize
+  congestion by switching signals between North-South and East-West directions.
+  Cars arrive stochastically and the agent must clear queues efficiently.
+
+author: ""
+license: MIT
+
+observation_space:
+  type: Box
+  shape: [4]
+  dtype: float32
+  low: 0.0
+  high: 20.0
+  description: >
+    Car queue lengths at each approach:
+    [North, South, East, West]
+
+action_space:
+  type: Discrete
+  n: 2
+  description: >
+    0 = North-South Green (NS gets right of way)
+    1 = East-West Green   (EW gets right of way)
+
+reward:
+  range: [-inf, 0.0]
+  description: >
+    reward = -total_cars + cars_cleared
+    penalties:
+      - signal switch penalty: -2.0
+      - overflow penalty (total > 50): -10.0
+  partial_credit: true
+
+tasks:
+  - id: easy
+    description: Low traffic arrival rate (lambda=0.8). Agent must keep total cars below 20.
+    max_steps: 200
+    arrival_rate: 0.8
+    pass_threshold: -50.0
+
+  - id: medium
+    description: Moderate traffic arrival rate (lambda=1.5). Agent must keep total cars below 35.
+    max_steps: 200
+    arrival_rate: 1.5
+    pass_threshold: -120.0
+
+  - id: hard
+    description: High traffic arrival rate (lambda=2.5). Agent must prevent overflow under heavy load.
+    max_steps: 200
+    arrival_rate: 2.5
+    pass_threshold: -250.0
+
+grader:
+  score_range: [0.0, 1.0]
+  method: normalized_reward
+  description: >
+    Score = clamp((reward - worst_reward) / (best_reward - worst_reward), 0, 1)
+    where worst_reward and best_reward are task-specific baselines.
+
+baseline:
+  script: baseline.py
+  random_seed: 42
+  episodes: 100
